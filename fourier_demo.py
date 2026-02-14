@@ -1,7 +1,7 @@
 """Fourier Transform demonstration with ASCII terminal graphs."""
 
 import math
-import numpy as np
+import cmath
 
 
 def generate_sine(num_samples, periods=2):
@@ -75,14 +75,37 @@ def draw_ascii_graph(values, title, width=70, height=15):
     print("        +" + "-" * width)
 
 
+def fft(x):
+    """Recursive Cooley-Tukey FFT implementation."""
+    n = len(x)
+    if n <= 1:
+        return x
+
+    even = fft(x[0::2])
+    odd = fft(x[1::2])
+
+    combined = [0] * n
+    for k in range(n // 2):
+        t = cmath.exp(-2j * cmath.pi * k / n) * odd[k]
+        combined[k] = even[k] + t
+        combined[k + n // 2] = even[k] - t
+    return combined
+
+
 def compute_fft_magnitudes(signal):
     """Compute FFT and return magnitude spectrum (positive frequencies only)."""
     n = len(signal)
-    fft_result = np.fft.fft(signal)
-    magnitudes = np.abs(fft_result[:n // 2]) / n
+    fft_result = fft(signal)
+
+    # Calculate magnitudes for the first half (positive frequencies)
+    magnitudes = [abs(val) / n for val in fft_result[:n // 2]]
+
     # Double the non-DC components to account for symmetric spectrum
-    magnitudes[1:] *= 2
-    return magnitudes.tolist()
+    if len(magnitudes) > 1:
+        for i in range(1, len(magnitudes)):
+            magnitudes[i] *= 2
+
+    return magnitudes
 
 
 def main():
